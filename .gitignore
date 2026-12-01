@@ -1,0 +1,16 @@
+# SQLite runtime database (generated automatically on server startup)
+*.db
+*.db-wal
+*.db-shm
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# macOS / Editor metadata
+.DS_Store
+.vscode/
+.idea/

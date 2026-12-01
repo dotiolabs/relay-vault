@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RelayVault — Porter-Verified Hyperlocal Lending &amp; Token Escrow</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M16 2L28 7.5V15.5C28 22.8 22.9 28.6 16 30.5C9.1 28.6 4 22.8 4 15.5V7.5L16 2Z" stroke="currentColor" stroke-width="2" fill="rgba(16,185,129,0.12)" />
+            <circle cx="16" cy="15" r="5" stroke="#f59e0b" stroke-width="2" />
+            <circle cx="16" cy="15" r="1.8" fill="#10b981" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">RelayVault</div>
+          <div class="brand-sub">Porter-Verified P2P Lending &amp; Token Escrow</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary Views">
+        <button class="nav-tab active" data-view="explore">
+          <span>Explore &amp; Borrow</span>
+          <span class="tab-pill" id="badge-items-count">0</span>
+        </button>
+        <button class="nav-tab" data-view="lend">
+          <span>Lend Items</span>
+          <span class="tab-pill" id="badge-owned-count">0</span>
+        </button>
+        <button class="nav-tab" data-view="porter">
+          <span>Porter Console</span>
+          <span class="tab-pill warn" id="badge-porter-count">0</span>
+        </button>
+        <button class="nav-tab" data-view="vault">
+          <span>Token Vault</span>
+          <span class="tab-pill mint" id="badge-vault-valid">SHA-256</span>
+        </button>
+      </nav>
+
+      <div class="persona-bar">
+        <div class="persona-select-wrap">
+          <label for="persona-select" class="sr-only">Active Persona</label>
+          <select id="persona-select" class="persona-select" title="Switch active user persona"></select>
+        </div>
+        <div class="wallet-chip" title="Available Vault Tokens &amp; Locked Escrow">
+          <div class="wallet-main">
+            <span class="wallet-dot"></span>
+            <span id="wallet-balance" class="mono">0 VT</span>
+          </div>
+          <div id="wallet-locked" class="wallet-locked mono">0 locked</div>
+        </div>
+        <button id="btn-topup" class="btn btn-ghost btn-sm" title="Add demo Vault Tokens">+ VT</button>
+        <button id="btn-reset-demo" class="btn btn-ghost btn-sm" title="Reset database to initial demo state">Reset</button>
+      </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Main View Container -->
+    <main class="main-content">
+      <!-- ==================== VIEW: EXPLORE & BORROW ==================== -->
+      <section id="view-explore" class="view-section active">
+        <!-- Active Custody Strip -->
+        <div id="active-custody-strip" class="custody-strip hidden"></div>
+
+        <!-- Hyperlocal Control Bar -->
+        <div class="panel control-bar">
+          <div class="control-group">
+            <label class="field-label" for="hub-select">Your Location Hub</label>
+            <div class="inline-row">
+              <select id="hub-select" class="input"></select>
+              <button id="btn-geolocate" class="btn btn-secondary btn-sm" title="Use browser GPS">Use GPS</button>
+            </div>
+          </div>
+
+          <div class="control-group range-group">
+            <div class="range-header">
+              <label class="field-label" for="radius-slider">Search Range</label>
+              <span id="radius-value" class="mono highlight-mint">10 km</span>
+            </div>
+            <input id="radius-slider" type="range" min="1" max="25" step="0.5" value="10" class="slider" />
+          </div>
+
+          <div class="control-group search-group">
+            <label class="field-label" for="search-input">Find Any Item</label>
+            <input id="search-input" type="search" class="input" placeholder="Camera, drill, tent, DJ deck, drone..." />
+          </div>
+
+          <div class="control-group toggle-group">
+            <label class="checkbox-pill">
+              <input id="available-only-toggle" type="checkbox" />
+              <span>Available Only</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Category Chips -->
+        <div id="category-chips" class="category-chips"></div>
+
+        <!-- Explore Split: SVG Range Radar + Item Marketplace -->
+        <div class="explore-grid">
+          <aside class="panel radar-panel">
+            <div class="panel-header">
+              <div>
+                <h2>Live Range Radar</h2>
+                <p id="radar-subtitle" class="muted">Items within radius · Porter pickup &amp; return</p>
+              </div>
+              <span class="status-badge live">RADAR LIVE</span>
+            </div>
+            <div class="radar-canvas-wrap">
+              <svg id="radar-svg" viewBox="-120 -120 240 240" class="radar-svg" role="img" aria-label="Hyperlocal lending range radar"></svg>
+            </div>
+            <div class="radar-legend">
+              <span><i class="dot mint"></i> Available</span>
+              <span><i class="dot amber"></i> Out / Reserved</span>
+              <span><i class="dot sky"></i> You (<span id="radar-origin-name">Hub</span>)</span>
+            </div>
+            <div class="protocol-mini">
+              <div class="protocol-step">
+                <span class="step-num">1</span>
+                <div><strong>Hours or Days</strong><br /><span class="muted">Smart Day Cap prevents overpaying</span></div>
+              </div>
+              <div class="protocol-step">
+                <span class="step-num">2</span>
+                <div><strong>Porter DNA Gate</strong><br /><span class="muted">Verifies exact item + tamper seal</span></div>
+              </div>
+              <div class="protocol-step">
+                <span class="step-num">3</span>
+                <div><strong>Token Escrow Vault</strong><br /><span class="muted">100% refund or fair damage payout</span></div>
+              </div>
+            </div>
+          </aside>
+
+          <div class="marketplace-col">
+            <div id="items-grid" class="items-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: LEND ITEMS ==================== -->
+      <section id="view-lend" class="view-section">
+        <div class="lend-layout">
+          <div class="panel lend-form-panel">
+            <div class="panel-header">
+              <div>
+                <h2>Lend Any Item Nearby</h2>
+                <p class="muted">Set hourly &amp; daily rates, Item DNA checklist, and protective damage token escrow.</p>
+              </div>
+            </div>
+            <form id="create-item-form" class="form-stack">
+              <div class="form-row-2">
+                <div>
+                  <label class="field-label" for="item-title">Item Name</label>
+                  <input id="item-title" class="input" required placeholder="e.g., Canon EOS R6 + 50mm f/1.8" />
+                </div>
+                <div>
+                  <label class="field-label" for="item-category">Category</label>
+                  <select id="item-category" class="input">
+                    <option>Cameras &amp; Film</option>
+                    <option>Power Tools</option>
+                    <option>Audio &amp; DJ</option>
+                    <option>Tech &amp; Drones</option>
+                    <option>Outdoor &amp; Gear</option>
+                    <option>Gaming &amp; VR</option>
+                    <option>Kitchen &amp; Party</option>
+                    <option>Fitness &amp; Mobility</option>
+                    <option>Musical Instruments</option>
+                    <option>Everyday &amp; Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="field-label" for="item-desc">Condition &amp; Lending Notes</label>
+                <textarea id="item-desc" class="input textarea" rows="2" required placeholder="Describe specs, handling guidelines, and what makes this item awesome..."></textarea>
+              </div>
+
+              <div class="form-row-3">
+                <div>
+                  <label class="field-label" for="item-hourly">Hourly Rate (VT/hr)</label>
+                  <input id="item-hourly" type="number" min="1" value="8" class="input mono" required />
+                </div>
+                <div>
+                  <label class="field-label" for="item-daily">Daily Rate (VT/day)</label>
+                  <input id="item-daily" type="number" min="1" value="45" class="input mono" required />
+                </div>
+                <div>
+                  <label class="field-label" for="item-value">Replacement Value (VT)</label>
+                  <input id="item-value" type="number" min="10" value="600" class="input mono" required />
+                </div>
+              </div>
+
+              <div class="form-row-3">
+                <div>
+                  <label class="field-label" for="item-deposit">Damage Token Escrow (VT)</label>
+                  <input id="item-deposit" type="number" min="10" value="200" class="input mono" required />
+                  <small id="deposit-suggestion" class="muted">Suggested: ~33% of replacement value</small>
+                </div>
+                <div>
+                  <label class="field-label" for="item-serial">Masked Serial / ID Tag</label>
+                  <input id="item-serial" class="input mono" placeholder="e.g., SN-CAN-5521" />
+                </div>
+                <div>
+                  <label class="field-label" for="item-grade">Condition &amp; Health Score</label>
+                  <select id="item-grade" class="input">
+                    <option value="A+ Mint|99">A+ Mint (99/100)</option>
+                    <option value="A Excellent|96">A Excellent (96/100)</option>
+                    <option value="B+ Great|92">B+ Great (92/100)</option>
+                    <option value="B Good|86">B Good (86/100)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="field-label" for="item-checklist">Porter Verification Checklist (comma-separated parts)</label>
+                <input id="item-checklist" class="input" value="Main Unit, Power Pack / Charger, Protective Carry Case" required />
+              </div>
+
+              <div>
+                <label class="field-label" for="item-photo">Optional Baseline Photo (for Porter visual comparison)</label>
+                <input id="item-photo" type="file" accept="image/*" class="input file-input" />
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Publish Item &amp; Generate Item DNA</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel owner-panel">
+            <div class="panel-header">
+              <div>
+                <h2>Owner Dashboard &amp; Handover PINs</h2>
+                <p id="owner-panel-sub" class="muted">Active listings, incoming bookings, and Porter pickup PINs.</p>
+              </div>
+            </div>
+            <div id="owner-bookings-list" class="stack-list"></div>
+            <h3 class="subsection-title">Your Listed Inventory</h3>
+            <div id="owner-items-list" class="stack-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: PORTER CONSOLE ==================== -->
+      <section id="view-porter" class="view-section">
+        <div id="porter-role-banner" class="alert-banner hidden">
+          <div>
+            <strong>Viewing as non-Porter persona.</strong> Switch to Certified Porter <b>Vikram Rao</b> to execute pickup DNA scans and return damage settlements.
+          </div>
+          <button id="btn-switch-porter" class="btn btn-primary btn-sm">Switch to Porter Vikram</button>
+        </div>
+
+        <div class="porter-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>1. Pickup Verification &amp; DNA Gate</h2>
+                <p class="muted">Confirm exact item identity before handover. Reject mismatches for instant 100% borrower refund.</p>
+              </div>
+            </div>
+            <div id="porter-pickup-queue" class="stack-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>2. In-Transit Deliveries</h2>
+                <p class="muted">Tamper-sealed items en route to borrowers.</p>
+              </div>
+            </div>
+            <div id="porter-transit-queue" class="stack-list"></div>
+          </div>
+        </div>
+
+        <div class="panel porter-return-panel">
+          <div class="panel-header">
+            <div>
+              <h2>3. Return Diff Inspection &amp; Token Escrow Settlement</h2>
+              <p class="muted">Compare returned condition side-by-side against pickup baseline and settle stored damage tokens atomically.</p>
+            </div>
+          </div>
+          <div id="porter-return-queue" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: TOKEN VAULT & LEDGER ==================== -->
+      <section id="view-vault" class="view-section">
+        <div class="kpi-grid" id="vault-kpis"></div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Cryptographic Hash-Chained Escrow Ledger</h2>
+              <p class="muted">Every token lock, rental payout, damage award, and escrow refund is SHA-256 linked to prevent tampering.</p>
+            </div>
+            <div id="chain-badge" class="chain-badge">Checking chain...</div>
+          </div>
+          <div class="table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Event</th>
+                  <th>Booking</th>
+                  <th>Flow</th>
+                  <th>Amount</th>
+                  <th>Audit Note</th>
+                  <th>SHA-256 Proof</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Settled &amp; Rejected Bookings Archive</h2>
+              <p class="muted">Inspect Pickup vs Return Porter audit certificates and token split receipts.</p>
+            </div>
+          </div>
+          <div id="settled-archive-list" class="stack-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Booking & Quote Drawer / Modal -->
+  <div id="booking-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-item-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span id="modal-item-cat" class="chip-tag">Category</span>
+          <h2 id="modal-item-title">Item Title</h2>
+        </div>
+        <button id="modal-close" class="btn btn-ghost btn-sm" aria-label="Close modal">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
